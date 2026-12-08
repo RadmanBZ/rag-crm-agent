@@ -1,20 +1,15 @@
 "use client";
 
-import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Inbox, KanbanSquare, LayoutDashboard, LogOut, MessageSquare } from "lucide-react";
-import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Splash } from "@/components/brand";
+import { CommandPalette } from "@/components/layout/command-palette";
+import { MobileNav } from "@/components/layout/mobile-nav";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Topbar } from "@/components/layout/topbar";
 import { api, tokenStore } from "@/lib/api";
-
-const NAV = [
-  { href: "/overview", label: "Overview", icon: LayoutDashboard },
-  { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/crm", label: "CRM", icon: KanbanSquare },
-  { href: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { href: "/playground", label: "Playground", icon: MessageSquare },
-];
 
 const subscribe = () => () => {};
 
@@ -22,6 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const token = useSyncExternalStore(subscribe, tokenStore.get, () => null);
+  const [palette, setPalette] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, enabled: !!token });
   const queue = useQuery({
     queryKey: ["inbox", "human"],
@@ -34,48 +30,37 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!tokenStore.get()) router.replace("/login");
   }, [router]);
 
-  if (!token) return null;
+  const logout = () => {
+    tokenStore.clear();
+    router.replace("/login");
+  };
+  const q = queue.data?.length ?? 0;
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
-        <div className="px-2 py-3">
-          <p className="text-xs uppercase tracking-wide text-slate-400">Workspace</p>
-          <p className="truncate font-semibold">{me.data?.tenant_name ?? "…"}</p>
+    <>
+      <AnimatePresence>{(!token || me.isPending) && <Splash key="splash" />}</AnimatePresence>
+      {token && (
+        <div className="flex min-h-dvh">
+          <Sidebar tenant={me.data?.tenant_name} queue={q} onLogout={logout} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Topbar tenant={me.data?.tenant_name} queue={q} onSearch={() => setPalette(true)} />
+            <AnimatePresence mode="wait">
+              <motion.main
+                key={pathname}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                className="min-w-0 flex-1 px-3 pb-28 pt-5 sm:px-5 lg:px-6 lg:pb-10"
+              >
+                {children}
+              </motion.main>
+            </AnimatePresence>
+          </div>
+          <MobileNav queue={q} onLogout={logout} />
+          <CommandPalette open={palette} setOpen={setPalette} />
         </div>
-        <nav className="mt-2 flex-1 space-y-0.5">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={clsx(
-                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
-                pathname.startsWith(href)
-                  ? "bg-brand-50 font-medium text-brand-700"
-                  : "text-slate-600 hover:bg-slate-100",
-              )}
-            >
-              <Icon size={16} />
-              {label}
-              {href === "/inbox" && !!queue.data?.length && (
-                <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white">
-                  {queue.data.length}
-                </span>
-              )}
-            </Link>
-          ))}
-        </nav>
-        <button
-          onClick={() => {
-            tokenStore.clear();
-            router.replace("/login");
-          }}
-          className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-500 hover:bg-slate-100"
-        >
-          <LogOut size={16} /> Log out
-        </button>
-      </aside>
-      <main className="min-w-0 flex-1 p-8">{children}</main>
-    </div>
+      )}
+    </>
   );
 }

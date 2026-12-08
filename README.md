@@ -1,4 +1,4 @@
-# RAG CRM Agent
+# RAYZA CRM · AI Support & Sales Agent
 
 **Multi-tenant, multilingual (EN / AR / FA) AI agent for customer support and sales.**
 A business uploads its documents; the agent answers customers through an embeddable website chat
@@ -12,16 +12,43 @@ with cited sources, hands off to a human when it is unsure, and turns conversati
 > (`render.yaml`). Not hosted publicly. WhatsApp/Instagram channels are designed for (channel field,
 > conversation model) but not implemented; see the [roadmap](#roadmap).
 
-## Demo
+## Screens
 
-| Playground (debug badges) | Human inbox |
+<p align="center"><img src="docs/media/0-hero.png" alt="RAYZA CRM on laptop and phone" width="100%"></p>
+
+### Laptop
+
+| Overview | Analytics |
 |---|---|
-| ![Playground](docs/media/2-playground.png) | ![Inbox](docs/media/3-inbox.png) |
-| **CRM pipeline with AI lead scores** | **Embeddable widget (Arabic, RTL)** |
-| ![CRM](docs/media/4-crm.png) | ![Widget](docs/media/7-widget.png) |
+| ![Overview](docs/media/1-overview.png) | ![Analytics](docs/media/2-analytics.png) |
+| **Inbox with human hand-off** | **Pipeline (drag and drop)** |
+| ![Inbox](docs/media/3-inbox.png) | ![Pipeline](docs/media/4-pipeline.png) |
+| **Playground with answer inspector** | **Contact with AI lead score** |
+| ![Playground](docs/media/5-playground.png) | ![Contact](docs/media/6-contacts.png) |
+| **Knowledge base and retrieval test** | **Website widget install and preview** |
+| ![Knowledge](docs/media/7-knowledge.png) | ![Widget](docs/media/8-widget.png) |
 
-<sub>Recorded with the deterministic offline model (`LLM_PROVIDER=fake`), so answers are extracted
-sentences. With Gemini, answers are generated in the customer's language.</sub>
+### Phone
+
+Every screen is built for phones too: a floating bottom tab bar, a full-screen page launcher,
+stacked cards instead of wide tables, swipeable pipeline columns and bottom-sheet contact details.
+
+<p align="center"><img src="docs/media/9-mobile.png" alt="Mobile: overview, analytics, inbox thread, page launcher and playground" width="100%"></p>
+
+<sub>Recorded with the deterministic offline model (`LLM_PROVIDER=fake`) and the demo seed
+(`seed_demo.py --spread-days 60`), so answers are extracted sentences. With Gemini, answers are
+generated in the customer's language.</sub>
+
+## Dashboard
+
+| Area | What you get |
+|---|---|
+| **Overview** | AI resolution ring, KPI tiles with sparklines and period deltas, daily answered vs. handed-off trend, language mix, sales funnel, agent tool usage, most cited sources, live hand-off queue |
+| **Analytics** | 7 / 30 / 90-day ranges: volume, answer quality rings, average and p95 latency, weekday × hour heatmap in the viewer's time zone, lead score distribution, conversation status, ticket priority, citation leaderboard |
+| **Conversations** | Inbox with search, status filters and deep links; playground with a per-reply inspector (grounding, tools, language, latency, passages read) |
+| **Sales** | Drag-and-drop pipeline with win rate and average deal, contacts with AI score rings and next steps, tickets with resolve / reopen |
+| **Agent** | Knowledge base with drag-and-drop upload and retrieval tester, website widget with colour picker, live install on the page and phone preview, settings |
+| **UX** | Light sky theme with navy gradients, layered 3D cards with pointer tilt, brand splash, skeleton loading, animated counters and charts, page transitions, ⌘K page launcher, reduced-motion support |
 
 ## Why this exists
 
@@ -98,11 +125,12 @@ backend/
       crm/       contacts, deals pipeline, AI lead scoring, tickets, order sync
       inbox/     human queue, agent replies, return-to-bot
       widget/    public chat API for the embeddable widget (visitor tokens, rate limits)
+      analytics/ dashboard KPIs, daily series and breakdowns (SQL aggregates under RLS)
   migrations/    Alembic (schema + RLS policies)
   tests/
     unit/        chunking, prompting, citations, security
     integration/ real Postgres + pgvector: isolation, RAG, tools, CRM, inbox, widget
-frontend/          Next.js 16 dashboard (static export) + embeddable widget.js
+frontend/        Next.js 16 dashboard (static export, Tailwind 4, motion, Recharts) + widget.js
 docs/adr/        architecture decision records
 ```
 
@@ -114,7 +142,8 @@ docker compose up --build
 open http://localhost:8000/docs        # interactive API docs
 
 cd frontend && npm ci && npm run dev   # dashboard on http://localhost:3000
-cd backend && uv run python scripts/seed_demo.py   # demo workspace: docs, orders, chats, leads
+cd backend && uv run python scripts/seed_demo.py --spread-days 60   # demo workspace, 60 days of history
+# log in at http://localhost:3000/login with demo@example.com / demo-password-123
 ```
 
 No API key? Set `LLM_PROVIDER=fake` and `RETRIEVAL_MIN_SCORE=0` to run the whole product offline
@@ -143,6 +172,7 @@ uv run pytest -q
 | POST | `/api/v1/inbox/{id}/status` | Return to bot, keep with human, or close |
 | GET | `/api/v1/crm/contacts` · `/pipeline` · `/deals` · `/tickets` | CRM views |
 | POST | `/api/v1/crm/contacts/{id}/score` | AI lead score, summary and next action |
+| GET | `/api/v1/analytics/overview?days=30&tz=Asia/Muscat` | Dashboard KPIs, daily series, heatmap and breakdowns |
 | PUT | `/api/v1/crm/orders` | Idempotent order sync from a store or ERP |
 | POST | `/api/v1/public/{widget_key}/conversations` | Widget: start a visitor conversation |
 | POST | `/api/v1/public/conversations/{id}/messages` | Widget: send a message (visitor token) |
@@ -159,7 +189,8 @@ uv run pytest -q
 - [x] CRM: contacts, deal pipeline, AI lead scoring, tickets, idempotent order sync
 - [x] Public widget API with per-conversation visitor tokens and rate limiting
 - [ ] Evaluation results against the real model published here
-- [x] Next.js dashboard: overview, inbox, drag-and-drop CRM board, knowledge base, playground
+- [x] Next.js dashboard: 10 screens (overview, analytics, inbox, playground, pipeline, contacts,
+      tickets, knowledge, widget, settings), mobile-first navigation, charts and motion
 - [x] Embeddable chat widget (Shadow DOM, RTL-aware, no dependencies)
 - [ ] WhatsApp Cloud API and Instagram channels (signed, idempotent webhooks)
 - [ ] Public deployment (Render blueprint is ready)

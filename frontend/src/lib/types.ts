@@ -100,3 +100,48 @@ export type Ticket = {
   status: "open" | "resolved";
   created_at: string;
 };
+
+export type Bucket = { key: string; count: number };
+
+export type Analytics = {
+  days: number;
+  totals: {
+    conversations: number;
+    customer_messages: number;
+    bot_answers: number;
+    grounded_rate: number | null;
+    handoff_rate: number | null;
+    avg_latency_ms: number | null;
+    p95_latency_ms: number | null;
+    contacts: number;
+    avg_lead_score: number | null;
+    open_tickets: number;
+    pipeline_value: string;
+    won_value: string;
+    documents: number;
+    chunks: number;
+  };
+  previous: {
+    conversations: number;
+    customer_messages: number;
+    grounded_rate: number | null;
+    handoff_rate: number | null;
+    avg_latency_ms: number | null;
+  };
+  daily: {
+    day: string;
+    conversations: number;
+    messages: number;
+    grounded: number;
+    handed_off: number;
+    avg_latency_ms: number | null;
+  }[];
+  languages: Bucket[];
+  channels: Bucket[];
+  statuses: Bucket[];
+  tools: { name: string; calls: number; ok: number }[];
+  heatmap: { dow: number; hour: number; count: number }[];
+  top_sources: { title: string; type: string; count: number }[];
+  lead_scores: Bucket[];
+  tickets_by_priority: Bucket[];
+};

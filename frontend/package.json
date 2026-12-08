@@ -12,9 +12,11 @@
     "@tanstack/react-query": "^5.108.6",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
+    "motion": "^12.43.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

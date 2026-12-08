@@ -1,4 +1,5 @@
 import type {
+  Analytics,
   Contact,
   ContactDetail,
   Conversation,
@@ -17,7 +18,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:800
   /\/$/,
   "",
 );
-const TOKEN_KEY = "agent.token";
+const TOKEN_KEY = "rayza.token";
 
 export class ApiError extends Error {
   constructor(
@@ -83,7 +84,8 @@ export const api = {
   send: (cid: string, content: string) =>
     request<Message>(`/conversations/${cid}/messages`, { method: "POST", body: json({ content }) }),
 
-  inbox: (status?: string) => request<InboxItem[]>(`/inbox${status ? `?status=${status}` : ""}`),
+  inbox: (status?: string, limit = 100) =>
+    request<InboxItem[]>(`/inbox?limit=${limit}${status ? `&status=${status}` : ""}`),
   agentReply: (cid: string, content: string) =>
     request<Message>(`/inbox/${cid}/reply`, { method: "POST", body: json({ content }) }),
   setStatus: (cid: string, status: "bot" | "human" | "closed") =>
@@ -99,6 +101,14 @@ export const api = {
   pipeline: () => request<PipelineStage[]>("/crm/pipeline"),
   tickets: (status?: string) =>
     request<Ticket[]>(`/crm/tickets${status ? `?status=${status}` : ""}`),
+  analytics: (days = 30) => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return request<Analytics>(`/analytics/overview?days=${days}&tz=${encodeURIComponent(tz)}`);
+  },
+  updateContact: (id: string, b: { name?: string }) =>
+    request<Contact>(`/crm/contacts/${id}`, { method: "PATCH", body: json(b) }),
+  reopenTicket: (id: string) =>
+    request<Ticket>(`/crm/tickets/${id}`, { method: "PATCH", body: json({ status: "open" }) }),
   resolveTicket: (id: string) =>
     request<Ticket>(`/crm/tickets/${id}`, { method: "PATCH", body: json({ status: "resolved" }) }),
 };

@@ -1,10 +1,19 @@
 "use client";
 
+import { BookOpen, Languages, ShieldCheck, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, tokenStore } from "@/lib/api";
-import { Button, Card, ErrorText, Input } from "./ui";
+import { Logo, Spinner } from "./brand";
+import { Button, ErrorText, Input } from "./ui";
+
+const POINTS = [
+  { icon: BookOpen, text: "Answers only from your documents, with sources" },
+  { icon: Languages, text: "English, Arabic and Persian, RTL included" },
+  { icon: ShieldCheck, text: "Hands tricky chats to your team instantly" },
+];
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -27,43 +36,62 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       router.replace(mode === "signup" ? "/knowledge" : "/overview");
     } catch (err) {
       setError(err);
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <Card className="w-full max-w-sm p-6">
-        <h1 className="text-lg font-semibold">
-          {mode === "signup" ? "Create your workspace" : "Welcome back"}
-        </h1>
-        <form onSubmit={onSubmit} className="mt-5 space-y-3">
-          {mode === "signup" && (
-            <Input name="business" placeholder="Business name" required minLength={2} />
-          )}
-          <Input name="email" type="email" placeholder="Email" required autoComplete="email" />
-          <Input
-            name="password"
-            type="password"
-            placeholder="Password (10+ characters)"
-            required
-            minLength={mode === "signup" ? 10 : 1}
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          />
-          <ErrorText error={error} />
-          <Button className="w-full" disabled={busy}>
-            {busy ? "Please wait…" : mode === "signup" ? "Create workspace" : "Log in"}
-          </Button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-500">
-          {mode === "signup" ? (
-            <>Have an account? <Link className="text-brand-600" href="/login">Log in</Link></>
-          ) : (
-            <>New here? <Link className="text-brand-600" href="/signup">Create a workspace</Link></>
-          )}
-        </p>
-      </Card>
+    <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+      <section className="card-navy relative hidden flex-col justify-between rounded-none p-12 lg:flex">
+        <div aria-hidden className="absolute -right-20 top-1/4 size-96 animate-float rounded-full bg-brand-500/30 blur-3xl" />
+        <Link href="/" className="relative"><Logo light /></Link>
+        <div className="relative max-w-md">
+          <h2 className="text-4xl font-extrabold leading-tight tracking-tight">
+            Your customers get answers. <span className="bg-gradient-to-r from-sky-glow to-white bg-clip-text text-transparent">Your team gets leads.</span>
+          </h2>
+          <ul className="mt-8 space-y-4">
+            {POINTS.map((p, i) => (
+              <motion.li key={p.text} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.1 }} className="flex items-center gap-3 text-white/80">
+                <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><p.icon size={18} className="text-sky-glow" /></span>
+                {p.text}
+              </motion.li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-xs text-white/40">RAYZA CRM · AI support and sales agent</p>
+      </section>
+
+      <section className="flex items-center justify-center px-4 py-10">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="w-full max-w-sm">
+          <div className="mb-8 flex justify-center lg:hidden"><Logo /></div>
+          <div className="card-3d p-7">
+            <span className="icon-chip size-11"><Sparkles size={18} /></span>
+            <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-navy-900">
+              {mode === "signup" ? "Create your workspace" : "Welcome back"}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === "signup" ? "Set up your AI agent in two minutes." : "Sign in to your RAYZA workspace."}
+            </p>
+            <form onSubmit={onSubmit} className="mt-6 space-y-3">
+              {mode === "signup" && <Input name="business" placeholder="Business name" required minLength={2} />}
+              <Input name="email" type="email" placeholder="Email" required autoComplete="email" />
+              <Input name="password" type="password" placeholder={mode === "signup" ? "Password (10+ characters)" : "Password"} required
+                minLength={mode === "signup" ? 10 : 1} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+              <ErrorText error={error} />
+              <Button size="lg" className="w-full" disabled={busy}>
+                {busy && <Spinner />} {busy ? "Please wait…" : mode === "signup" ? "Create workspace" : "Sign in"}
+              </Button>
+            </form>
+          </div>
+          <p className="mt-5 text-center text-sm text-slate-500">
+            {mode === "signup" ? (
+              <>Have an account? <Link className="font-semibold text-brand-600" href="/login">Sign in</Link></>
+            ) : (
+              <>New here? <Link className="font-semibold text-brand-600" href="/signup">Create a workspace</Link></>
+            )}
+          </p>
+        </motion.div>
+      </section>
     </main>
   );
 }

@@ -1,5 +1,5 @@
 /*
- * Embeddable chat widget. Zero dependencies, ~4 KB.
+ * RAYZA embeddable chat widget. Zero dependencies, ~4 KB.
  *   <script src="https://YOUR-DASHBOARD/widget.js" data-key="pk_..." data-api="https://YOUR-API" defer></script>
  * Text direction follows the content (dir="auto"), so Arabic and Persian render RTL.
  */
@@ -7,21 +7,22 @@
   var script = document.currentScript;
   var KEY = script && script.dataset.key;
   var API = ((script && script.dataset.api) || "").replace(/\/$/, "") + "/api/v1/public";
-  var COLOR = (script && script.dataset.color) || "#4f46e5";
-  if (!KEY) return console.warn("[chat-widget] missing data-key");
-  var STORE = "agent-widget:" + KEY;
+  var COLOR = (script && script.dataset.color) || "#1d4ed8";
+  var NAVY = "#08163a";
+  if (!KEY) return console.warn("[rayza-widget] missing data-key");
+  var STORE = "rayza-widget:" + KEY;
 
   var root = document.createElement("div");
   var shadow = root.attachShadow({ mode: "open" });
   shadow.innerHTML =
     "<style>" +
     ":host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}" +
-    ".btn{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + COLOR + ";color:#fff;font-size:24px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:2147483000}" +
-    ".panel{position:fixed;bottom:88px;right:20px;width:360px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.18);display:none;flex-direction:column;overflow:hidden;z-index:2147483000}" +
-    ".panel.open{display:flex}.head{background:" + COLOR + ";color:#fff;padding:14px 16px;font-weight:600}" +
-    ".msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f8fafc}" +
+    ".btn{position:fixed;bottom:20px;right:20px;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(140deg," + COLOR + "," + NAVY + ");color:#fff;font-size:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 " + NAVY + ",0 14px 30px -8px rgba(8,22,58,.6);z-index:2147483000;transition:transform .2s}.btn:hover{transform:translateY(-2px) scale(1.04)}" +
+    ".panel{position:fixed;bottom:88px;right:20px;width:360px;max-width:calc(100vw - 40px);height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:22px;box-shadow:0 2px 0 #bfdbfe,0 30px 60px -20px rgba(8,22,58,.45);display:none;flex-direction:column;overflow:hidden;z-index:2147483000}" +
+    ".panel.open{display:flex}.head{background:linear-gradient(135deg," + NAVY + "," + COLOR + ");color:#fff;padding:16px 18px;font-weight:700;letter-spacing:.01em}" +
+    ".msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#eff6ff,#fff)}" +
     ".m{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}" +
-    ".user{align-self:flex-end;background:" + COLOR + ";color:#fff}.assistant,.agent{align-self:flex-start;background:#fff;border:1px solid #e2e8f0}" +
+    ".user{align-self:flex-end;background:linear-gradient(140deg," + COLOR + "," + NAVY + ");color:#fff}.assistant,.agent{align-self:flex-start;background:#fff;border:1px solid #dbeafe;box-shadow:0 2px 0 #dbeafe}" +
     ".agent{border-color:#fcd34d;background:#fffbeb}.src{font-size:11px;color:#64748b;margin-top:4px}" +
     "form{display:flex;gap:6px;padding:10px;border-top:1px solid #e2e8f0}input{flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;outline:none}" +
     "button.send{border:0;background:" + COLOR + ";color:#fff;border-radius:10px;padding:0 14px;cursor:pointer}" +
