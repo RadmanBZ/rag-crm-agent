@@ -1,16 +1,29 @@
 # RAG CRM Agent
 
 **Multi-tenant, multilingual (EN / AR / FA) AI agent for customer support and sales.**
-A business uploads its documents; the agent answers customers on web chat, WhatsApp and Instagram
+A business uploads its documents; the agent answers customers through an embeddable website chat
 with cited sources, hands off to a human when it is unsure, and turns conversations into CRM leads.
 
 [![CI](https://github.com/RadmanBZ/rag-crm-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/RadmanBZ/rag-crm-agent/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
-> **Status:** active development. Backend and dashboard are done and tested: tenancy,
-> knowledge base, grounded RAG, agent tools, CRM, human inbox, embeddable chat widget.
-> WhatsApp/Instagram channels and the live demo are next; see the [roadmap](#roadmap).
+> **Status:** feature-complete MVP, runs locally with one command and is deploy-ready for Render
+> (`render.yaml`). Not hosted publicly. WhatsApp/Instagram channels are designed for (channel field,
+> conversation model) but not implemented; see the [roadmap](#roadmap).
+
+## Demo
+
+![Demo: order lookup via tool, cited answer, hand-off, human reply, CRM board, Arabic widget](docs/media/demo.gif)
+
+| Playground (debug badges) | Human inbox |
+|---|---|
+| ![Playground](docs/media/2-playground.png) | ![Inbox](docs/media/3-inbox.png) |
+| **CRM pipeline with AI lead scores** | **Embeddable widget (Arabic, RTL)** |
+| ![CRM](docs/media/4-crm.png) | ![Widget](docs/media/7-widget.png) |
+
+<sub>Recorded with the deterministic offline model (`LLM_PROVIDER=fake`), so answers are extracted
+sentences. With Gemini, answers are generated in the customer's language.</sub>
 
 ## Why this exists
 
@@ -24,7 +37,9 @@ own documents, every answer traceable to a source, and a clean hand-off to a per
 ```mermaid
 flowchart LR
   subgraph Channels
-    W[Web widget] & WA[WhatsApp] & IG[Instagram]
+    W[Web widget]
+    WA[WhatsApp · planned]
+    IG[Instagram · planned]
   end
   Channels --> API[FastAPI<br/>modular monolith]
   API --> KB[Knowledge module<br/>extract · chunk · embed]
@@ -104,6 +119,9 @@ cd frontend && npm ci && npm run dev   # dashboard on http://localhost:3000
 cd backend && uv run python scripts/seed_demo.py   # demo workspace: docs, orders, chats, leads
 ```
 
+No API key? Set `LLM_PROVIDER=fake` and `RETRIEVAL_MIN_SCORE=0` to run the whole product offline
+with the deterministic model used in CI.
+
 Tests (integration tests need a Postgres with pgvector in `DATABASE_URL`):
 
 ```bash
@@ -146,8 +164,9 @@ uv run pytest -q
 - [x] Next.js dashboard: overview, inbox, drag-and-drop CRM board, knowledge base, playground
 - [x] Embeddable chat widget (Shadow DOM, RTL-aware, no dependencies)
 - [ ] WhatsApp Cloud API and Instagram channels (signed, idempotent webhooks)
-- [ ] Live demo on Render
+- [ ] Public deployment (Render blueprint is ready)
 - [ ] Redis-backed rate limiting and job queue for multi-instance deploys
+      (today: in-process token bucket and FastAPI background tasks, fine for a single instance)
 
 ## License
 
