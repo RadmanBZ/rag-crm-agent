@@ -1,8 +1,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_SECRET = "dev-only-secret-change-me-in-production"  # noqa: S105
 
 
 class Settings(BaseSettings):
@@ -12,7 +14,7 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "test", "prod"] = "dev"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/agent"
-    jwt_secret: SecretStr = SecretStr("change-me-in-production-please-32b")
+    jwt_secret: SecretStr = SecretStr(_DEFAULT_SECRET)
     jwt_ttl_minutes: int = 60 * 12
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
@@ -29,6 +31,18 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 6
     retrieval_min_score: float = 0.35
     max_upload_bytes: int = 10 * 1024 * 1024
+
+    @model_validator(mode="after")
+    def _safe_in_prod(self) -> "Settings":
+        if self.env == "prod":
+            if (
+                self.jwt_secret.get_secret_value() == _DEFAULT_SECRET
+                or len(self.jwt_secret.get_secret_value()) < 32
+            ):
+                raise ValueError("Set a random JWT_SECRET of 32+ characters in production")
+            if self.llm_provider == "fake":
+                raise ValueError("LLM_PROVIDER=fake is not allowed in production")
+        return self
 
 
 @lru_cache
