@@ -11,7 +11,10 @@ from app.core.logging import configure_logging
 from app.db.session import dispose_engine, system_session
 from app.modules.auth.api import router as auth_router
 from app.modules.chat.api import router as chat_router
+from app.modules.crm.api import router as crm_router
+from app.modules.inbox.api import router as inbox_router
 from app.modules.knowledge.api import router as knowledge_router
+from app.modules.widget.api import router as widget_router
 
 
 @asynccontextmanager
@@ -32,7 +35,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     install_error_handlers(app)
-    for r in (auth_router, knowledge_router, chat_router):
+    for r in (auth_router, knowledge_router, chat_router, inbox_router, crm_router, widget_router):
         app.include_router(r, prefix="/api/v1")
 
     @app.get("/healthz", tags=["ops"])
