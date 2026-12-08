@@ -56,7 +56,7 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Build (static export, generates route types)
+        run: npm run build
       - name: Type check
         run: npx tsc --noEmit
-      - name: Build (static export)
-        run: npm run build
