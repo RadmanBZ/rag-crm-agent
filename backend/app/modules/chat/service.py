@@ -1,15 +1,20 @@
 import time
 import uuid
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.errors import NotFound
 from app.core.logging import log
 from app.db.models import Conversation, Message, Tenant
 from app.db.session import tenant_session
-from app.llm.ports import ChatModel, EmbeddingProvider
+from app.llm.ports import ChatModel, EmbeddingProvider, ToolCall
+from app.modules.agent import tools
 from app.modules.chat.prompting import (
+    PLANNER_PROMPT,
     SYSTEM_PROMPT,
+    Source,
+    build_planner_prompt,
     build_prompt,
     fallback_text,
     resolve_citations,
@@ -18,9 +23,17 @@ from app.modules.chat.schemas import ConversationOut, MessageOut
 from app.modules.knowledge.service import retrieve
 
 
-async def start_conversation(tenant_id: uuid.UUID, channel: str) -> ConversationOut:
+async def start_conversation(
+    tenant_id: uuid.UUID, channel: str, contact_id: uuid.UUID | None = None
+) -> ConversationOut:
     async with tenant_session(tenant_id) as s:
-        conv = Conversation(id=uuid.uuid4(), tenant_id=tenant_id, channel=channel, status="bot")
+        conv = Conversation(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            channel=channel,
+            status="bot",
+            contact_id=contact_id,
+        )
         s.add(conv)
         await s.flush()
         await s.refresh(conv)
@@ -46,9 +59,14 @@ async def reply(
     embedder: EmbeddingProvider,
     model: ChatModel,
 ) -> MessageOut:
-    """Store the customer message, answer it from the knowledge base, store the answer.
+    """Plan -> act -> retrieve -> answer.
 
-    The LLM call happens outside any DB transaction so a slow model never holds a connection.
+    1. Store the customer message (or stay silent if a human owns the conversation).
+    2. The model picks tools (order lookup, ticket, lead capture); we run them under RLS.
+    3. Retrieve knowledge chunks. Tool results and chunks become numbered sources.
+    4. Structured, cited answer; citations are validated; no citation -> human hand-off.
+
+    LLM calls happen outside DB transactions so a slow model never holds a connection.
     """
     async with tenant_session(tenant_id) as s:
         conv = await s.get(Conversation, conversation_id)
@@ -73,6 +91,9 @@ async def reply(
                 meta={},
             )
         )
+        conv.updated_at = func.now()  # surfaces the thread at the top of the inbox
+        if conv.status == "closed":
+            conv.status = "bot"  # a returning customer reopens the conversation
         handed_off = conv.status == "human"
 
     if handed_off:
@@ -87,17 +108,41 @@ async def reply(
         )
 
     started = time.perf_counter()
-    sources = await retrieve(tenant_id, text, embedder)
+    business = tenant.name if tenant else "the business"
     history = [(m.role, m.content) for m in reversed(history_rows)]
+
+    calls: list[ToolCall] = await model.plan_tools(
+        PLANNER_PROMPT.format(business=business),
+        build_planner_prompt(text, history),
+        tools.specs(),
+    )
+    tool_results: list[tools.ToolResult] = []
+    if calls:
+        async with tenant_session(tenant_id) as s:
+            tool_results = await tools.execute(
+                tools.ToolContext(s, tenant_id, conversation_id), calls
+            )
+
+    chunks = await retrieve(tenant_id, text, embedder)
+    sources = [Source("tool", r.name, r.as_source_text()) for r in tool_results]
+    sources += [Source.from_chunk(c) for c in chunks]
+
     answer = await model.grounded_answer(
-        SYSTEM_PROMPT.format(business=tenant.name if tenant else "the business"),
-        build_prompt(text, sources, history),
+        SYSTEM_PROMPT.format(business=business), build_prompt(text, sources, history)
     )
     citations = resolve_citations(answer, sources)
     grounded = answer.answerable and bool(citations)
     content = answer.answer if grounded else fallback_text(answer.language)
     needs_human = answer.needs_human or not grounded
     latency_ms = round((time.perf_counter() - started) * 1000)
+    meta: dict[str, Any] = {
+        "grounded": grounded,
+        "needs_human": needs_human,
+        "language": answer.language,
+        "latency_ms": latency_ms,
+        "retrieved": len(chunks),
+        "tools": [{"name": r.name, "ok": r.ok} for r in tool_results],
+    }
 
     async with tenant_session(tenant_id) as s:
         msg = Message(
@@ -106,25 +151,20 @@ async def reply(
             role="assistant",
             content=content,
             citations=citations if grounded else [],
-            meta={
-                "grounded": grounded,
-                "needs_human": needs_human,
-                "language": answer.language,
-                "latency_ms": latency_ms,
-                "retrieved": len(sources),
-            },
+            meta=meta,
         )
         s.add(msg)
         if needs_human:
             conv = await s.get(Conversation, conversation_id)
-            if conv is not None:
+            if conv is not None and conv.status == "bot":
                 conv.status = "human"
         await s.flush()
         await s.refresh(msg)
-        log.info(
-            "chat.replied",
-            conversation_id=str(conversation_id),
-            grounded=grounded,
-            latency_ms=latency_ms,
-        )
-        return MessageOut.model_validate(msg)
+    log.info(
+        "chat.replied",
+        conversation_id=str(conversation_id),
+        grounded=grounded,
+        tools=[r.name for r in tool_results],
+        latency_ms=latency_ms,
+    )
+    return MessageOut.model_validate(msg)

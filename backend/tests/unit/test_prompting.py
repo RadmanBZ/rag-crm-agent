@@ -1,17 +1,19 @@
 import uuid
 
 from app.llm.ports import GroundedAnswer
-from app.modules.chat.prompting import build_prompt, fallback_text, resolve_citations
+from app.modules.chat.prompting import Source, build_prompt, fallback_text, resolve_citations
 from app.modules.knowledge.schemas import RetrievedChunk
 
 
-def _chunk(text: str) -> RetrievedChunk:
-    return RetrievedChunk(
-        chunk_id=uuid.uuid4(),
-        document_id=uuid.uuid4(),
-        document_title="FAQ",
-        content=text,
-        score=0.9,
+def _chunk(text: str) -> Source:
+    return Source.from_chunk(
+        RetrievedChunk(
+            chunk_id=uuid.uuid4(),
+            document_id=uuid.uuid4(),
+            document_title="FAQ",
+            content=text,
+            score=0.9,
+        )
     )
 
 
@@ -27,7 +29,7 @@ def test_hallucinated_and_duplicate_citations_are_dropped() -> None:
     sources = [_chunk("a"), _chunk("b")]
     ans = GroundedAnswer(answer="x", cited_sources=[2, 2, 7, 0], answerable=True, language="en")
     cites = resolve_citations(ans, sources)
-    assert [c["chunk_id"] for c in cites] == [str(sources[1].chunk_id)]
+    assert [c["chunk_id"] for c in cites] == [sources[1].ref["chunk_id"]]
 
 
 def test_fallback_is_localized() -> None:
