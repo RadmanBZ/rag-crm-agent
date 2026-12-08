@@ -1,0 +1,22 @@
+# Render Blueprint: free web service for the API.
+# Postgres runs on Neon/Supabase (free, pgvector, no 30-day expiry); set DATABASE_URL in the dashboard.
+services:
+  - type: web
+    name: agent-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: ENV
+        value: prod
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
