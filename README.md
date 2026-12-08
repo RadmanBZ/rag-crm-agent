@@ -8,9 +8,9 @@ with cited sources, hands off to a human when it is unsure, and turns conversati
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
-> **Status:** active development. The backend core (tenancy, knowledge base, grounded RAG,
-> human hand-off) is done and tested. Agent tools, CRM, channels and the web app are in progress;
-> see the [roadmap](#roadmap).
+> **Status:** active development. The backend is done and tested: tenancy, knowledge base,
+> grounded RAG, agent tools, CRM, human inbox and the public chat widget API. The web app,
+> WhatsApp/Instagram channels and the live demo are next; see the [roadmap](#roadmap).
 
 ## Why this exists
 
@@ -28,9 +28,12 @@ flowchart LR
   end
   Channels --> API[FastAPI<br/>modular monolith]
   API --> KB[Knowledge module<br/>extract · chunk · embed]
-  API --> CH[Chat module<br/>retrieve · ground · cite]
+  API --> CH[Chat module<br/>plan · act · retrieve · cite]
+  CH --> T[Agent tools<br/>orders · tickets · leads]
+  T --> CRM[CRM<br/>contacts · deals · AI scoring]
   KB --> PG[(Postgres + pgvector<br/>Row-Level Security)]
   CH --> PG
+  CRM --> PG
   KB & CH --> LLM{{LLM port}}
   LLM --> G[Gemini adapter]
   LLM --> F[Fake adapter<br/>tests / offline]
@@ -39,13 +42,17 @@ flowchart LR
 
 **Request path for a customer message**
 
-1. Store the message (tenant-scoped transaction).
-2. Embed the question, retrieve the top-k chunks by cosine similarity (HNSW index).
-3. Ask the model for a **typed** `GroundedAnswer` (structured output): answer, cited source
-   numbers, `answerable`, `needs_human`, detected language.
-4. Validate citations against what was actually retrieved; drop invented ones.
-5. No valid citation → reply with a localized hand-off message and route to a human.
-6. The LLM call runs **outside** any DB transaction, so slow models never hold connections.
+1. Store the message (tenant-scoped transaction). If a human owns the thread, the bot stays quiet.
+2. **Plan:** one function-calling request picks tools: `get_order_status`, `create_ticket`,
+   `capture_lead`.
+3. **Act:** tools run under RLS, each in a savepoint; bad arguments become readable errors.
+4. Retrieve the top-k knowledge chunks by cosine similarity (HNSW index).
+5. **Answer:** tool results + chunks become numbered sources. The model returns a **typed**
+   `GroundedAnswer`: answer, cited source numbers, `answerable`, `needs_human`, language.
+6. Citations are validated against the real sources; invented ones are dropped.
+   No valid citation → localized hand-off message, conversation moves to the human inbox.
+7. LLM calls run **outside** DB transactions, so slow models never hold connections.
+   Worst case is exactly two LLM calls per message ([ADR 0004](docs/adr/0004-plan-act-answer-agent.md)).
 
 ## Engineering decisions
 
@@ -55,6 +62,10 @@ flowchart LR
 | LLM behind a port, deterministic fake for CI | Providers change; CI must be free and repeatable. | [0003](docs/adr/0003-llm-provider-port.md) |
 | Structured output + citation validation | The model's word is not trusted for sources. | [0003](docs/adr/0003-llm-provider-port.md) |
 | Modular monolith | One deploy, clear module boundaries, extractable later. | [0001](docs/adr/0001-modular-monolith.md) |
+| Fixed "plan, act, answer" agent | Bounded latency and cost; tool output is cited like a document. | [0004](docs/adr/0004-plan-act-answer-agent.md) |
+| AI may only move deals forward | Won/lost stay human decisions; AI scoring never closes a deal. | - |
+| Per-conversation visitor tokens | Widget visitors can only read their own thread; dashboard JWTs are rejected. | - |
+| Idempotent order sync (`PUT /crm/orders`) | Store/ERP can re-send the same batch safely (upsert on tenant + ref). | - |
 | Multilingual chunking | Sentence splitting understands `؟` and `۔`, keeps ZWNJ. | - |
 | Constant-time login failure | Unknown emails cost the same as wrong passwords (no user enumeration). | - |
 
@@ -69,11 +80,15 @@ backend/
     modules/
       auth/      signup (tenant + owner), login, me
       knowledge/ upload, extract (PDF/MD/TXT), chunk, embed, search
-      chat/      conversations, grounded replies, hand-off
+      chat/      conversations, plan-act-answer pipeline, hand-off
+      agent/     tool registry: order status, tickets, lead capture
+      crm/       contacts, deals pipeline, AI lead scoring, tickets, order sync
+      inbox/     human queue, agent replies, return-to-bot
+      widget/    public chat API for the embeddable widget (visitor tokens, rate limits)
   migrations/    Alembic (schema + RLS policies)
   tests/
     unit/        chunking, prompting, citations, security
-    integration/ real Postgres + pgvector: isolation, RAG flow, auth
+    integration/ real Postgres + pgvector: isolation, RAG, tools, CRM, inbox, widget
 docs/adr/        architecture decision records
 ```
 
@@ -103,6 +118,14 @@ uv run pytest -q
 | GET | `/api/v1/knowledge/search?q=` | See exactly what the agent would retrieve |
 | POST | `/api/v1/conversations` | Start a conversation |
 | POST | `/api/v1/conversations/{id}/messages` | Send a message, get a grounded, cited reply |
+| GET | `/api/v1/inbox?status=human` | Human hand-off queue with last message |
+| POST | `/api/v1/inbox/{id}/reply` | Reply as a person (assigns the conversation) |
+| POST | `/api/v1/inbox/{id}/status` | Return to bot, keep with human, or close |
+| GET | `/api/v1/crm/contacts` · `/pipeline` · `/deals` · `/tickets` | CRM views |
+| POST | `/api/v1/crm/contacts/{id}/score` | AI lead score, summary and next action |
+| PUT | `/api/v1/crm/orders` | Idempotent order sync from a store or ERP |
+| POST | `/api/v1/public/{widget_key}/conversations` | Widget: start a visitor conversation |
+| POST | `/api/v1/public/conversations/{id}/messages` | Widget: send a message (visitor token) |
 
 ## Roadmap
 
@@ -110,12 +133,16 @@ uv run pytest -q
 - [x] Knowledge base: PDF/MD/TXT ingestion, multilingual chunking, pgvector HNSW search
 - [x] Grounded answers with validated citations and human hand-off
 - [x] CI: lint, strict typing, unit + integration tests on real Postgres, Docker build
-- [ ] Evaluation set (EN/AR/FA) with accuracy, citation precision and latency reported here
-- [ ] Agent tools: order status, booking, ticket creation (Gemini function calling)
-- [ ] Shared inbox for human agents (live updates)
-- [ ] CRM: contacts, deal pipeline, AI lead scoring
-- [ ] Channels: embeddable web widget, WhatsApp Cloud API, Instagram (signed webhooks)
-- [ ] Next.js dashboard and live demo on Render
+- [x] Evaluation set (EN/AR/FA) and report runner (`backend/evals`)
+- [x] Agent tools: order status, ticket creation, lead capture (Gemini function calling)
+- [x] Human inbox: hand-off queue, agent replies, return to bot
+- [x] CRM: contacts, deal pipeline, AI lead scoring, tickets, idempotent order sync
+- [x] Public widget API with per-conversation visitor tokens and rate limiting
+- [ ] Evaluation results against the real model published here
+- [ ] Next.js dashboard (inbox, CRM board, knowledge base) and embeddable widget script
+- [ ] WhatsApp Cloud API and Instagram channels (signed, idempotent webhooks)
+- [ ] Live demo on Render
+- [ ] Redis-backed rate limiting and job queue for multi-instance deploys
 
 ## License
 
