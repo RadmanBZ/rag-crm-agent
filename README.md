@@ -14,8 +14,6 @@ with cited sources, hands off to a human when it is unsure, and turns conversati
 
 ## Demo
 
-![Demo: order lookup via tool, cited answer, hand-off, human reply, CRM board, Arabic widget](docs/media/demo.gif)
-
 | Playground (debug badges) | Human inbox |
 |---|---|
 | ![Playground](docs/media/2-playground.png) | ![Inbox](docs/media/3-inbox.png) |
