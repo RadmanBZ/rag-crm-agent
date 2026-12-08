@@ -8,8 +8,8 @@ with cited sources, hands off to a human when it is unsure, and turns conversati
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
-> **Status:** active development. The backend is done and tested: tenancy, knowledge base,
-> grounded RAG, agent tools, CRM, human inbox and the public chat widget API. The web app,
+> **Status:** active development. Backend and dashboard are done and tested: tenancy,
+> knowledge base, grounded RAG, agent tools, CRM, human inbox, embeddable chat widget.
 > WhatsApp/Instagram channels and the live demo are next; see the [roadmap](#roadmap).
 
 ## Why this exists
@@ -89,6 +89,7 @@ backend/
   tests/
     unit/        chunking, prompting, citations, security
     integration/ real Postgres + pgvector: isolation, RAG, tools, CRM, inbox, widget
+frontend/          Next.js 16 dashboard (static export) + embeddable widget.js
 docs/adr/        architecture decision records
 ```
 
@@ -98,6 +99,9 @@ docs/adr/        architecture decision records
 cp backend/.env.example backend/.env   # add GEMINI_API_KEY, or set LLM_PROVIDER=fake
 docker compose up --build
 open http://localhost:8000/docs        # interactive API docs
+
+cd frontend && npm ci && npm run dev   # dashboard on http://localhost:3000
+cd backend && uv run python scripts/seed_demo.py   # demo workspace: docs, orders, chats, leads
 ```
 
 Tests (integration tests need a Postgres with pgvector in `DATABASE_URL`):
@@ -139,7 +143,8 @@ uv run pytest -q
 - [x] CRM: contacts, deal pipeline, AI lead scoring, tickets, idempotent order sync
 - [x] Public widget API with per-conversation visitor tokens and rate limiting
 - [ ] Evaluation results against the real model published here
-- [ ] Next.js dashboard (inbox, CRM board, knowledge base) and embeddable widget script
+- [x] Next.js dashboard: overview, inbox, drag-and-drop CRM board, knowledge base, playground
+- [x] Embeddable chat widget (Shadow DOM, RTL-aware, no dependencies)
 - [ ] WhatsApp Cloud API and Instagram channels (signed, idempotent webhooks)
 - [ ] Live demo on Render
 - [ ] Redis-backed rate limiting and job queue for multi-instance deploys

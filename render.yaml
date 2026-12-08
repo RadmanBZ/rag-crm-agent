@@ -1,4 +1,4 @@
-# Render Blueprint: free web service for the API.
+# Render Blueprint: free web service for the API + free static site for the dashboard.
 # Postgres runs on Neon/Supabase (free, pgvector, no 30-day expiry); set DATABASE_URL in the dashboard.
 services:
   - type: web
@@ -19,4 +19,14 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: agent-dashboard
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: out
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
         sync: false
