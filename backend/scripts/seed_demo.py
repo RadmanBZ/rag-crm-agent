@@ -35,16 +35,18 @@ def main() -> None:
     a = ap.parse_args()
 
     c = httpx.Client(base_url=f"{a.api.rstrip('/')}/api/v1", timeout=60)
-    r = c.post("/auth/signup", json={"business_name": a.business, "email": a.email,
-                                     "password": a.password})
+    r = c.post(
+        "/auth/signup", json={"business_name": a.business, "email": a.email, "password": a.password}
+    )
     if r.status_code == 409:
         r = c.post("/auth/login", json={"email": a.email, "password": a.password})
     r.raise_for_status()
     c.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
 
     for path in sorted(KB.glob("*.md")):
-        c.post("/knowledge/documents",
-               files={"file": (path.name, path.read_bytes(), "text/markdown")}).raise_for_status()
+        c.post(
+            "/knowledge/documents", files={"file": (path.name, path.read_bytes(), "text/markdown")}
+        ).raise_for_status()
     c.put("/crm/orders", json=ORDERS).raise_for_status()
     time.sleep(2)  # let background ingestion finish
 
