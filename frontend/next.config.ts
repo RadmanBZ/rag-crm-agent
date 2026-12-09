@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 // so it can be served from a CDN (Render static site) with no server to cold-start.
 const nextConfig: NextConfig = {
   output: "export",
+  // Live demo on GitHub Pages is served under /<repo>.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   trailingSlash: true,
   images: { unoptimized: true },
   devIndicators: false,

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Rise, Stagger } from "@/components/motion";
 import { Button, Card, CardHeader, PageHeader, Skeleton } from "@/components/ui";
 import { API_URL, api } from "@/lib/api";
+import { BASE_PATH } from "@/lib/demo";
 
 const COLORS = ["#1d4ed8", "#0891b2", "#0d2152", "#7c3aed", "#059669", "#db2777"];
 
@@ -19,7 +20,7 @@ export default function WidgetPage() {
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const snippet = me.data
-    ? `<script src="${origin}/widget.js"\n  data-key="${me.data.widget_key}"\n  data-api="${API_URL}"\n  data-color="${color}" defer></script>`
+    ? `<script src="${origin}${BASE_PATH}/widget.js"\n  data-key="${me.data.widget_key}"\n  data-api="${API_URL}"\n  data-color="${color}" defer></script>`
     : "";
 
   // "Try it live" loads the real widget on this page, talking to the real public API.
@@ -27,7 +28,7 @@ export default function WidgetPage() {
     if (!live || !me.data) return;
     const before = new Set(Array.from(document.body.children));
     const s = document.createElement("script");
-    s.src = "/widget.js";
+    s.src = `${BASE_PATH}/widget.js`;
     s.dataset.key = me.data.widget_key;
     s.dataset.api = API_URL;
     s.dataset.color = color;

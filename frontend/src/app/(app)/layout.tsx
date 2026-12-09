@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoBanner } from "@/components/layout/demo-banner";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
@@ -43,6 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-dvh">
           <Sidebar tenant={me.data?.tenant_name} queue={q} onLogout={logout} />
           <div className="flex min-w-0 flex-1 flex-col">
+            <DemoBanner />
             <Topbar tenant={me.data?.tenant_name} queue={q} onSearch={() => setPalette(true)} />
             <AnimatePresence mode="wait">
               <motion.main

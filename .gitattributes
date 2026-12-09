@@ -1,2 +1,3 @@
 # Language stats: count the Python backend (the product core), not the dashboard UI
 frontend/** linguist-vendored
+frontend/public/demo-data/** linguist-generated=true -diff

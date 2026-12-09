@@ -13,12 +13,14 @@ import type {
   Stage,
   Ticket,
 } from "./types";
+import { BASE_PATH, installDemo } from "./demo";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(
   /\/$/,
   "",
 );
 const TOKEN_KEY = "rayza.token";
+installDemo(API_URL);
 
 export class ApiError extends Error {
   constructor(
@@ -46,7 +48,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     tokenStore.clear();
     // Outside the React tree (plain fetch helper), so a hard redirect is intended here.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    if (typeof window !== "undefined") window.location.href = "/login";
+    if (typeof window !== "undefined") window.location.href = `${BASE_PATH}/login`;
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);

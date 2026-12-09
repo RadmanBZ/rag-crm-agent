@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:demo": "NEXT_PUBLIC_DEMO=1 NEXT_PUBLIC_API_URL=https://api.your-domain.com next build",
+    "demo:record": "node scripts/demo-record.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.6",
