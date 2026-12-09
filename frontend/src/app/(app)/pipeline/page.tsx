@@ -1,5 +1,4 @@
 "use client";
-
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GripVertical, KanbanSquare, Trophy, Wallet, Target, Percent } from "lucide-react";
@@ -14,6 +13,7 @@ import { api } from "@/lib/api";
 import { STAGE_META } from "@/lib/crm";
 import { omr } from "@/lib/format";
 import { type Deal, STAGES, type Stage } from "@/lib/types";
+import { t, tr } from "@/lib/i18n";
 
 export default function PipelinePage() {
   const qc = useQueryClient();
@@ -46,19 +46,21 @@ export default function PipelinePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Sales" title="Pipeline" subtitle="Leads the agent captured, moved through your stages. Drag a card to another column, or tap it to open the contact." />
+      <PageHeader eyebrow={t("Sales")} title={t("Pipeline")} subtitle={t(
+        "Leads the agent captured, moved through your stages. Drag a card to another column, or tap it to open the contact."
+      )} />
 
       <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
         {[
-          { icon: Wallet, label: "Open pipeline", value: open, fmt: (n: number) => `${omr(n)} OMR` },
-          { icon: Trophy, label: "Won", value: won, fmt: (n: number) => `${omr(n)} OMR` },
-          { icon: Percent, label: "Win rate", value: winRate, fmt: (n: number) => `${n.toFixed(0)}%` },
-          { icon: Target, label: "Average deal", value: avgDeal, fmt: (n: number) => `${omr(n)} OMR` },
+          { icon: Wallet, label: t("Open pipeline"), value: open, fmt: (n: number) => `${omr(n)} OMR` },
+          { icon: Trophy, label: t("Won"), value: won, fmt: (n: number) => `${omr(n)} OMR` },
+          { icon: Percent, label: t("Win rate"), value: winRate, fmt: (n: number) => `${n.toFixed(0)}%` },
+          { icon: Target, label: t("Average deal"), value: avgDeal, fmt: (n: number) => `${omr(n)} OMR` },
         ].map((k) => (
           <Rise key={k.label}>
             <Card tilt className="p-4 sm:p-5">
               <span className="icon-chip size-10"><k.icon size={18} /></span>
-              <p className="mt-3 text-xs font-semibold text-slate-500">{k.label}</p>
+              <p className="mt-3 text-xs font-semibold text-slate-500">{tr(k.label)}</p>
               {pipe.isPending ? <Skeleton className="mt-1 h-7 w-28" /> : (
                 <p className="text-lg font-extrabold tabular-nums text-navy-900 sm:text-2xl"><AnimatedNumber value={k.value} format={k.fmt} /></p>
               )}
@@ -83,10 +85,12 @@ export default function PipelinePage() {
               <div className="mb-2.5 flex items-center justify-between px-1.5 pt-1">
                 <span className="flex items-center gap-2 text-sm font-bold text-navy-900">
                   <span className="size-2.5 rounded-full" style={{ background: STAGE_META[stage].color }} />
-                  {STAGE_META[stage].label}
+                  {tr(STAGE_META[stage].label)}
                   <span className="rounded-full bg-white px-1.5 text-[11px] font-semibold text-slate-500 ring-1 ring-brand-100">{p?.count ?? 0}</span>
                 </span>
-                <span className="text-[11px] font-semibold tabular-nums text-slate-500">{omr(p?.value ?? 0)} OMR</span>
+                <span className="text-[11px] font-semibold tabular-nums text-slate-500">{t("{omr} OMR", {
+                    omr: omr(p?.value ?? 0)
+                  })}</span>
               </div>
               <div className="h-1 overflow-hidden rounded-full bg-brand-100">
                 <motion.div className="h-full rounded-full" style={{ background: STAGE_META[stage].color }}
@@ -102,12 +106,14 @@ export default function PipelinePage() {
                         className="card-3d is-interactive group cursor-pointer p-3 hover:-translate-y-0.5">
                         <div className="flex items-start gap-2">
                           <GripVertical size={14} className="mt-0.5 shrink-0 text-slate-300 group-hover:text-brand-400" />
-                          <p dir="auto" className="line-clamp-2 flex-1 text-[13px] font-medium leading-snug text-navy-900">{d.title}</p>
+                          <p dir="auto" className="line-clamp-2 flex-1 text-[13px] font-medium leading-snug text-navy-900">{tr(d.title)}</p>
                         </div>
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold text-navy-800">{c?.name ?? c?.email ?? c?.phone ?? "Unknown"}</p>
-                            <p className="text-sm font-extrabold tabular-nums text-navy-900">{d.value ? `${omr(d.value)} OMR` : "–"}</p>
+                            <p className="truncate text-xs font-semibold text-navy-800">{c?.name ?? c?.email ?? c?.phone ?? t("Unknown")}</p>
+                            <p className="text-sm font-extrabold tabular-nums text-navy-900">{d.value ? t("{omr} OMR", {
+                              omr: omr(d.value)
+                            }) : "–"}</p>
                           </div>
                           <ScoreRing score={c?.lead_score ?? null} size={40} />
                         </div>
@@ -116,7 +122,7 @@ export default function PipelinePage() {
                   );
                 })}
                 {!deals.isPending && items.length === 0 && (
-                  <div className="grid h-24 place-items-center rounded-2xl border-2 border-dashed border-brand-100 text-xs text-slate-400">Drop a deal here</div>
+                  <div className="grid h-24 place-items-center rounded-2xl border-2 border-dashed border-brand-100 text-xs text-slate-400">{t("Drop a deal here")}</div>
                 )}
               </div>
             </motion.div>
@@ -125,7 +131,7 @@ export default function PipelinePage() {
       </div>
 
       <Card className="mt-5 pb-5">
-        <CardHeader icon={KanbanSquare} title="Stage funnel" subtitle="Deal count by stage, with value" />
+        <CardHeader icon={KanbanSquare} title={t("Stage funnel")} subtitle={t("Deal count by stage, with value")} />
         <div className="mt-4 px-5">
           {pipe.isPending ? <Skeleton className="h-48" /> : (
             <Funnel steps={STAGES.map((s) => ({ label: STAGE_META[s].label, value: stat(s)?.count ?? 0, sub: `${omr(stat(s)?.value ?? 0)} OMR` }))} />

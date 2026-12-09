@@ -18,6 +18,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { dateLocale, t, tr } from "@/lib/i18n";
 
 /** Categorical order (validated for CVD separation on white). Assigned in order, never cycled. */
 export const SERIES = ["#2563eb", "#0891b2", "#f59e0b", "#7c3aed", "#db2777"] as const;
@@ -46,8 +47,8 @@ function Tip({
         <p key={String(p.dataKey ?? p.name)} className="flex items-center gap-2 text-slate-600">
           <span className="size-2 rounded-full" style={{ background: p.color }} />
           {p.name}
-          <span className="ml-auto pl-3 font-bold tabular-nums text-navy-900">
-            {typeof p.value === "number" ? p.value.toLocaleString() : p.value}
+          <span className="ms-auto ps-3 font-bold tabular-nums text-navy-900">
+            {typeof p.value === "number" ? p.value.toLocaleString("en-US") : p.value}
           </span>
         </p>
       ))}
@@ -56,7 +57,7 @@ function Tip({
 }
 
 export const shortDay = (d: string | number) =>
-  new Date(String(d) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  new Date(String(d) + "T00:00:00").toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
 
 export function Legend({ items }: { items: { label: string; color: string }[] }) {
   return (
@@ -64,7 +65,7 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
       {items.map((i) => (
         <span key={i.label} className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-[4px]" style={{ background: i.color }} />
-          {i.label}
+          {tr(i.label)}
         </span>
       ))}
     </div>
@@ -105,7 +106,7 @@ export function TrendArea({
             key={s.key}
             type="monotone"
             dataKey={s.key}
-            name={s.label}
+            name={tr(s.label)}
             stackId={stacked ? "1" : undefined}
             stroke={s.color}
             strokeWidth={2}
@@ -266,10 +267,10 @@ export function Donut({
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
         <div>
           <p className="text-2xl font-extrabold tabular-nums text-navy-900">
-            {shown ? shown.value.toLocaleString() : total.toLocaleString()}
+            {shown ? shown.value.toLocaleString("en-US") : total.toLocaleString("en-US")}
           </p>
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-            {shown ? shown.label : centerLabel}
+            {shown ? tr(shown.label) : centerLabel}
           </p>
         </div>
       </div>
@@ -345,20 +346,20 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; count: 
           ))}
           {grid.map((row, d) => (
             <div key={d} className="contents">
-              <span className="self-center text-[10px] font-medium text-slate-500">{DOW[d]}</span>
+              <span className="self-center text-[10px] font-medium text-slate-500">{tr(DOW[d])}</span>
               {row.map((v, h) => {
-                const t = v / max;
+                const tx = v / max;
                 return (
                   <motion.span
                     key={h}
                     initial={{ opacity: 0, scale: 0.4 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: (d * 24 + h) * 0.002, duration: 0.3 }}
-                    onMouseEnter={() => setTip(`${DOW[d]} ${String(h).padStart(2, "0")}:00 · ${v} messages`)}
+                    onMouseEnter={() => setTip(t("{day} {hour}:00 · {count} messages", { day: tr(DOW[d]), hour: String(h).padStart(2, "0"), count: v }))}
                     onMouseLeave={() => setTip(null)}
                     className="aspect-square rounded-[4px] ring-1 ring-white/60"
                     style={{
-                      background: v === 0 ? "#eef4fd" : `color-mix(in oklab, #1d4ed8 ${Math.round(18 + t * 82)}%, #dbeafe)`,
+                      background: v === 0 ? "#eef4fd" : `color-mix(in oklab, #1d4ed8 ${Math.round(18 + tx * 82)}%, #dbeafe)`,
                     }}
                   />
                 );
@@ -368,14 +369,10 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; count: 
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-        <span>{tip ?? "Hover a cell for details"}</span>
-        <span className="flex items-center gap-1">
-          less
-          {[0.1, 0.35, 0.6, 0.85, 1].map((t) => (
-            <span key={t} className="size-3 rounded-[3px]" style={{ background: `color-mix(in oklab, #1d4ed8 ${Math.round(18 + t * 82)}%, #dbeafe)` }} />
-          ))}
-          more
-        </span>
+        <span>{tip ?? t("Hover a cell for details")}</span>
+        <span className="flex items-center gap-1">{t("less")}{[0.1, 0.35, 0.6, 0.85, 1].map((tx) => (
+            <span key={tx} className="size-3 rounded-[3px]" style={{ background: `color-mix(in oklab, #1d4ed8 ${Math.round(18 + tx * 82)}%, #dbeafe)` }} />
+          ))}{t("more")}</span>
       </div>
     </div>
   );
@@ -388,7 +385,7 @@ export function Funnel({ steps }: { steps: { label: string; value: number; sub?:
     <div className="space-y-2">
       {steps.map((s, i) => (
         <div key={s.label} className="flex items-center gap-3">
-          <span className="w-20 shrink-0 text-xs font-semibold capitalize text-slate-600">{s.label}</span>
+          <span className="w-20 shrink-0 text-xs font-semibold capitalize text-slate-600">{tr(s.label)}</span>
           <div className="relative h-9 flex-1">
             <motion.div
               initial={{ width: 0 }}
@@ -399,10 +396,10 @@ export function Funnel({ steps }: { steps: { label: string; value: number; sub?:
                 background: `linear-gradient(90deg, ${NAVY}, color-mix(in oklab, #2563eb ${100 - i * 12}%, #7dd3fc))`,
               }}
             >
-              {s.value.toLocaleString()}
+              {s.value.toLocaleString("en-US")}
             </motion.div>
           </div>
-          {s.sub && <span className="w-24 shrink-0 text-right text-xs tabular-nums text-slate-500">{s.sub}</span>}
+          {s.sub && <span className="w-24 shrink-0 text-end text-xs tabular-nums text-slate-500">{tr(s.sub)}</span>}
         </div>
       ))}
     </div>
@@ -417,9 +414,9 @@ export function MeterList({ items, color = SERIES[0] }: { items: { label: string
       {items.map((it, i) => (
         <li key={it.label}>
           <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
-            <span className="truncate font-medium text-navy-800">{it.label}</span>
+            <span className="truncate font-medium text-navy-800">{tr(it.label)}</span>
             <span className="shrink-0 tabular-nums text-slate-500">
-              {it.hint ?? it.value.toLocaleString()}
+              {it.hint ?? it.value.toLocaleString("en-US")}
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-brand-50">

@@ -1,6 +1,6 @@
 "use client";
-
 import { motion } from "motion/react";
+import { t } from "@/lib/i18n";
 
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
@@ -21,9 +21,7 @@ export function Logo({ light = false, sub = "CRM" }: { light?: boolean; sub?: st
     <span className="flex items-center gap-2.5">
       <LogoMark />
       <span className="leading-none">
-        <span className={`block text-[17px] font-extrabold tracking-[0.12em] ${light ? "text-white" : "text-navy-900"}`}>
-          RAYZA
-        </span>
+        <span className={`block text-[17px] font-extrabold tracking-[0.12em] ${light ? "text-white" : "text-navy-900"}`}>{t("RAYZA")}</span>
         <span className={`block text-[10px] font-semibold uppercase tracking-[0.3em] ${light ? "text-brand-300" : "text-brand-600"}`}>
           {sub}
         </span>
@@ -33,7 +31,7 @@ export function Logo({ light = false, sub = "CRM" }: { light?: boolean; sub?: st
 }
 
 /** Full-screen brand loader shown while the session boots. */
-export function Splash({ label = "Loading your workspace" }: { label?: string }) {
+export function Splash({ label }: { label?: string }) {
   return (
     <motion.div
       initial={{ opacity: 1 }}
@@ -63,8 +61,8 @@ export function Splash({ label = "Loading your workspace" }: { label?: string })
           </motion.div>
         </div>
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="text-center">
-          <p className="text-xl font-extrabold tracking-[0.3em] text-white">RAYZA</p>
-          <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-brand-300">{label}</p>
+          <p className="text-xl font-extrabold tracking-[0.3em] text-white">{t("RAYZA")}</p>
+          <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-brand-300">{label ?? t("Loading your workspace")}</p>
         </motion.div>
       </div>
     </motion.div>

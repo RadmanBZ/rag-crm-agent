@@ -1,10 +1,10 @@
 "use client";
-
 import clsx from "clsx";
 import { Bot, FileText, UserRound, Wrench } from "lucide-react";
 import { motion } from "motion/react";
 import type { Message } from "@/lib/types";
 import { Badge } from "./ui";
+import { t, tr } from "@/lib/i18n";
 
 export function ChatMessage({ m, debug = false }: { m: Message; debug?: boolean }) {
   if (m.role === "system") return null;
@@ -31,15 +31,14 @@ export function ChatMessage({ m, debug = false }: { m: Message; debug?: boolean 
           dir="auto"
           className={clsx(
             "whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
-            mine && "rounded-br-md bg-gradient-to-br from-brand-500 to-navy-700 text-white shadow-[0_8px_20px_-10px_rgb(37_99_235/.8)]",
-            m.role === "assistant" && "rounded-bl-md bg-white text-navy-900 ring-1 ring-brand-100 shadow-[0_2px_0_var(--color-brand-100),0_8px_20px_-14px_rgb(13_33_82/.4)]",
-            m.role === "agent" && "rounded-bl-md bg-amber-50 text-navy-900 ring-1 ring-amber-200",
+            mine && "rounded-ee-md bg-gradient-to-br from-brand-500 to-navy-700 text-white shadow-[0_8px_20px_-10px_rgb(37_99_235/.8)]",
+            m.role === "assistant" && "rounded-es-md bg-white text-navy-900 ring-1 ring-brand-100 shadow-[0_2px_0_var(--color-brand-100),0_8px_20px_-14px_rgb(13_33_82/.4)]",
+            m.role === "agent" && "rounded-es-md bg-amber-50 text-navy-900 ring-1 ring-amber-200",
           )}
         >
           {m.role === "agent" && (
             <span className="mb-1 flex items-center gap-1 text-[11px] font-bold text-amber-700">
-              <UserRound size={11} /> Team member
-            </span>
+              <UserRound size={11} /> {t("Team member")}</span>
           )}
           {m.content}
         </div>
@@ -52,7 +51,7 @@ export function ChatMessage({ m, debug = false }: { m: Message; debug?: boolean 
                 className="inline-flex items-center gap-1 rounded-lg bg-white/80 px-2 py-0.5 text-[11px] font-medium text-navy-700 ring-1 ring-brand-100"
               >
                 {c.type === "tool" ? <Wrench size={10} className="text-brand-500" /> : <FileText size={10} className="text-brand-500" />}
-                {c.title}
+                {tr(c.title)}
               </span>
             ))}
           </div>
@@ -60,13 +59,15 @@ export function ChatMessage({ m, debug = false }: { m: Message; debug?: boolean 
         {debug && m.role === "assistant" && (
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={m.meta.grounded ? "green" : "amber"} dot>
-              {m.meta.grounded ? "grounded" : "handed off"}
+              {m.meta.grounded ? t("grounded") : t("handed off")}
             </Badge>
             {m.meta.language && <Badge>{m.meta.language}</Badge>}
-            {m.meta.latency_ms !== undefined && <Badge>{m.meta.latency_ms} ms</Badge>}
-            {m.meta.tools?.map((t) => (
-              <Badge key={t.name} tone={t.ok ? "brand" : "red"}>
-                {t.name}
+            {m.meta.latency_ms !== undefined && <Badge>{t("{latency_ms} ms", {
+                latency_ms: m.meta.latency_ms
+              })}</Badge>}
+            {m.meta.tools?.map((tx) => (
+              <Badge key={tx.name} tone={tx.ok ? "brand" : "red"}>
+                {tx.name}
               </Badge>
             ))}
           </div>

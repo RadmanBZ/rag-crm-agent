@@ -1,8 +1,8 @@
 "use client";
-
 import clsx from "clsx";
 import { motion } from "motion/react";
 import { Tilt } from "./tilt";
+import { t, tr } from "@/lib/i18n";
 
 export const cn = clsx;
 
@@ -184,7 +184,7 @@ export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null;
   return (
     <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-      {error instanceof Error ? error.message : "Something went wrong"}
+      {error instanceof Error ? tr(error.message) : t("Something went wrong")}
     </p>
   );
 }
@@ -230,7 +230,7 @@ export function Segmented<T extends string | number>({
               transition={{ type: "spring", stiffness: 500, damping: 38 }}
             />
           )}
-          <span className="relative">{o.label}</span>
+          <span className="relative">{tr(o.label)}</span>
         </button>
       ))}
     </div>
@@ -239,7 +239,7 @@ export function Segmented<T extends string | number>({
 
 /** Delta pill: green when the change is good (direction-aware). */
 export function Delta({ value, goodWhenUp = true, suffix = "%" }: { value: number | null; goodWhenUp?: boolean; suffix?: string }) {
-  if (value === null || !Number.isFinite(value)) return <span className="text-[11px] text-slate-400">no prior data</span>;
+  if (value === null || !Number.isFinite(value)) return <span className="text-[11px] text-slate-400">{t("no prior data")}</span>;
   if (Math.abs(value) < 0.05)
     return <span className="inline-flex rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-500">= 0{suffix}</span>;
   const up = value >= 0;

@@ -52,6 +52,7 @@ generated in the customer's language.</sub>
 | **Sales** | Drag-and-drop pipeline with win rate and average deal, contacts with AI score rings and next steps, tickets with resolve / reopen |
 | **Agent** | Knowledge base with drag-and-drop upload and retrieval tester, website widget with colour picker, live install on the page and phone preview, settings |
 | **UX** | Light sky theme with navy gradients, layered 3D cards with pointer tilt, brand splash, skeleton loading, animated counters and charts, page transitions, ⌘K page launcher, reduced-motion support |
+| **Languages** | Dashboard in English and Persian (فارسی) with a full right-to-left layout on laptop and mobile, Vazirmatn font, one-tap EN / فا switch that remembers your choice, Western digits in both |
 
 ## Why this exists
 
