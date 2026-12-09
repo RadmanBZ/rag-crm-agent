@@ -4,12 +4,15 @@
 A business uploads its documents; the agent answers customers through an embeddable website chat
 with cited sources, hands off to a human when it is unsure, and turns conversations into CRM leads.
 
+[![Live demo](https://img.shields.io/badge/%E2%96%B6%20Live%20demo-open%20in%20browser-1d4ed8?style=for-the-badge)](https://radmanbz.github.io/rag-crm-agent/overview/)
+
 [![CI](https://github.com/RadmanBZ/rag-crm-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/RadmanBZ/rag-crm-agent/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-green)
 
 > **Status:** feature-complete MVP, runs locally with one command and is deploy-ready for Render
-> (`render.yaml`). Not hosted publicly. WhatsApp/Instagram channels are designed for (channel field,
+> (`render.yaml`). **[Live demo](https://radmanbz.github.io/rag-crm-agent/overview/)** on GitHub Pages, read-only, with
+> the real embeddable widget working against recorded agent replies (see [How the live demo works](#how-the-live-demo-works)). WhatsApp/Instagram channels are designed for (channel field,
 > conversation model) but not implemented; see the [roadmap](#roadmap).
 
 ## Screens
@@ -109,6 +112,22 @@ flowchart LR
 | Multilingual chunking | Sentence splitting understands `؟` and `۔`, keeps ZWNJ. | - |
 | Constant-time login failure | Unknown emails cost the same as wrong passwords (no user enumeration). | - |
 
+## How the live demo works
+
+The [live demo](https://radmanbz.github.io/rag-crm-agent/overview/) is free to host because it has no server.
+`NEXT_PUBLIC_DEMO=1` installs a fetch interceptor under `window.fetch` that answers the API from a snapshot
+recorded from the real service (`frontend/src/lib/demo.ts`):
+
+- the dashboard reads from the snapshot (analytics, inbox threads, contacts, pipeline, tickets, knowledge);
+- the playground and the **real `widget.js`** hold conversations in memory and replay the agent's recorded
+  replies, with citations, tools, language and grounding, for the sample questions in EN, AR and FA;
+- writes are refused with a clear read-only message.
+
+Nothing about the product code is forked for the demo: the same UI is built with a demo flag, and a small
+adapter at the API boundary answers from the snapshot. To refresh it, run the stack locally with the seed and
+`cd frontend && npm run demo:record`, which signs in, crawls every page, tab and linked record in a real browser and writes
+`frontend/public/demo-data`. The [Live demo workflow](.github/workflows/pages.yml) builds and deploys it on every push to `main`.
+
 ## Project layout
 
 ```
@@ -193,7 +212,8 @@ uv run pytest -q
       tickets, knowledge, widget, settings), mobile-first navigation, charts and motion
 - [x] Embeddable chat widget (Shadow DOM, RTL-aware, no dependencies)
 - [ ] WhatsApp Cloud API and Instagram channels (signed, idempotent webhooks)
-- [ ] Public deployment (Render blueprint is ready)
+- [x] Public read-only live demo (GitHub Pages)
+- [ ] Full public deployment with a live model (Render blueprint is ready)
 - [ ] Redis-backed rate limiting and job queue for multi-instance deploys
       (today: in-process token bucket and FastAPI background tasks, fine for a single instance)
 
